@@ -131,8 +131,10 @@ class FeatureI18nContractTest {
         assertTrue(header.contains("changeUiLanguage('en')"));
         assertTrue(login.contains("changeLoginLanguage('ko')"));
         assertTrue(login.contains("changeLoginLanguage('en')"));
-        assertTrue(login.contains("name=\"lang\""));
-        assertTrue(login.contains(
+        assertTrue(login.contains("<jsp:include page=\"loginPanel.jsp\""));
+        String loginPanel = read(Paths.get("src/main/webapp/WEB-INF/views/login/loginPanel.jsp"));
+        assertTrue(loginPanel.contains("name=\"lang\""));
+        assertTrue(loginPanel.contains(
                 "value=\"<%=LocaleUtil.getCurrentLanguage(request) %>\""));
         assertTrue(menuAdd.contains(
                 "common_grid_paging.js?v=20260726.1"));

@@ -196,6 +196,12 @@
   background: #fff;
 }
 
+/* Keep the user's full column set scrollable instead of clipping the right
+   edge inside the shared grid's width:auto / overflow:hidden combination. */
+.organization-management-page #gbox_gridInsideUserList {
+  overflow: visible !important;
+}
+
 .organization-management-page #gview_gridInsideUserList .ui-jqgrid-hdiv,
 .organization-management-page #gview_gridInsideDeptList .ui-jqgrid-hdiv {
   border-bottom: 1px solid #ddd9e2 !important;
@@ -296,6 +302,40 @@
 .organization-management-page #gridInsideDeptList a:hover {
   color: var(--om-primary-dark);
   text-decoration: underline;
+}
+
+.organization-management-page #gridInsideUserList .user-otp-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  max-width: 100%;
+  height: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--om-primary);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--om-primary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.organization-management-page #gridInsideUserList .user-otp-reset:hover {
+  background: var(--om-primary-soft);
+}
+
+.organization-management-page #gridInsideUserList .user-otp-reset:focus-visible {
+  outline: 2px solid var(--om-primary);
+  outline-offset: 2px;
+}
+
+.organization-management-page #gridInsideUserList .user-otp-reset:disabled {
+  opacity: .55;
+  cursor: wait;
 }
 
 .organization-management-page #gview_gridInsideUserList .ui-jqgrid-bdiv,

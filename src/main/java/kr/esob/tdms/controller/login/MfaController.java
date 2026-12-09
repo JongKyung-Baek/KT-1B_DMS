@@ -2,12 +2,10 @@ package kr.esob.tdms.controller.login;
 
 import java.security.MessageDigest;
 import javax.servlet.http.*;
-import org.apache.commons.codec.binary.Base32;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 @Controller
@@ -23,43 +21,27 @@ public class MfaController {
         this.success = success;
     }
 
-    private MfaStart.Challenge pending(HttpSession session) {
-        if (session == null) return null;
-        MfaStart.Challenge challenge = (MfaStart.Challenge) session.getAttribute(MfaStart.PENDING);
-        if (challenge != null && challenge.expires() <= System.currentTimeMillis()) {
-            session.removeAttribute(MfaStart.PENDING);
-            return null;
-        }
-        return challenge;
+    @GetMapping
+    public String challenge(HttpServletRequest req, HttpServletResponse res) {
+        res.setHeader("Cache-Control", "no-store");
+        res.setHeader("Referrer-Policy", "no-referrer");
+        return "redirect:/login/loginPage" + (req.getParameter("retry") == null ? "" : "?mfaRetry");
     }
 
-    @GetMapping
-    public String challenge(HttpServletRequest req, HttpServletResponse res, Model model) {
-        res.setHeader("Cache-Control", "no-store");
-        res.setHeader("Pragma", "no-cache");
-        res.setHeader("Referrer-Policy", "no-referrer");
-        MfaStart.Challenge challenge = pending(req.getSession(false));
-        if (challenge == null) return "redirect:/login/loginPage";
-        if (challenge.enrollment() != null) {
-            String setupKey = new Base32().encodeToString(challenge.enrollment());
-            model.addAttribute("setupKey", setupKey);
-            model.addAttribute("account", challenge.userId());
-            try {
-                model.addAttribute("setupQr", MfaSetupQr.pngDataUrl(challenge.userId(), setupKey));
-            } catch (IllegalStateException e) {
-                // Manual enrollment remains available if the image encoder is unavailable.
-                model.addAttribute("setupQrUnavailable", true);
-            }
-        }
-        return "/login/mfa";
+    @PostMapping("/cancel")
+    public void cancel(HttpServletRequest req, HttpServletResponse res) throws Exception {
+        HttpSession session = req.getSession(false);
+        if (session != null) session.removeAttribute(MfaStart.PENDING);
+        res.sendRedirect(req.getContextPath() + "/login/loginPage");
     }
 
     @PostMapping
     public void verify(@RequestParam(defaultValue="") String otp, HttpServletRequest req, HttpServletResponse res) throws Exception {
         HttpSession session = req.getSession(false);
-        MfaStart.Challenge challenge = pending(session);
+        boolean hadChallenge = session != null && session.getAttribute(MfaStart.PENDING) != null;
+        MfaStart.Challenge challenge = MfaStart.pending(session);
         if (challenge == null) {
-            res.sendRedirect(req.getContextPath()+"/login/loginPage");
+            res.sendRedirect(req.getContextPath()+"/login/loginPage" + (hadChallenge ? "?mfaExpired" : ""));
             return;
         }
         UserVO user = users.getInUser(challenge.userId());
@@ -70,7 +52,7 @@ public class MfaController {
             return;
         }
         if (!store.verify(challenge, otp)) {
-            res.sendRedirect(req.getContextPath()+"/login/mfa?retry");
+            res.sendRedirect(req.getContextPath()+"/login/loginPage?mfaRetry");
             return;
         }
         session.removeAttribute(MfaStart.PENDING);

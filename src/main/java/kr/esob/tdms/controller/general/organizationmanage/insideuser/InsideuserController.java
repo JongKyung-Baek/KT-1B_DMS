@@ -7,10 +7,12 @@ import kr.esob.tdms.commonlogic.combo.ComboDao;
 import kr.esob.tdms.commonlogic.combo.ComboInfoVO;
 import kr.esob.tdms.commonlogic.combo.ComboService;
 import kr.esob.tdms.commonlogic.grid.GridResultVO;
+import kr.esob.tdms.commonlogic.grid.GridInfoVO;
 import kr.esob.tdms.commonlogic.result.ResultVO;
 import kr.esob.tdms.controller.general.organizationmanage.auditlog.AuditLogService;
 import kr.esob.tdms.controller.login.UserVO;
 import net.sf.json.JSONArray;
+import net.sf.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -24,10 +26,18 @@ import org.springframework.web.multipart.MultipartHttpServletRequest;
 import javax.inject.Inject;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @RequestMapping("/general/organizationmanage/insideuser")
 @Controller
 public class InsideuserController extends AbstractController {
+
+	// DB grid widths are legacy relative weights. Use one pixel scale on this
+	// page so a dynamically added action cannot consume the other columns.
+	private static final Map<String, Integer> USER_COLUMN_WIDTHS = Map.of(
+			"userId", 170, "userNm", 100, "deptNm", 145,
+			"positionNm", 170, "clearanceGradeNm", 130, "lastLoginDt", 115,
+			"accountLockYn", 110, "loginCount", 130, "roleGroup", 110);
 
 	@Inject
 	InsideuserService service;
@@ -51,10 +61,32 @@ public class InsideuserController extends AbstractController {
 
 	@RequestMapping(value="/")
 	public String home(Model model, Authentication actor) throws JsonProcessingException {
-		model.addAttribute("canResetOtp", canResetOtp(actor));
+		boolean otpResetAllowed = canResetOtp(actor);
+		model.addAttribute("canResetOtp", otpResetAllowed);
 		model.addAttribute("formInfo", JSONArray.fromObject(formService.selectFormInfo("formInsideUser")));
 		model.addAttribute("toolbarInfo", JSONArray.fromObject(toolbarService.selectToolbarInfo("toolbarInsideUser")));
-		model.addAttribute("gridInfo", JSONArray.fromObject(gridService.selectGridInfo("gridInsideUserList")));
+		JSONArray columns = JSONArray.fromObject(gridService.selectGridInfo("gridInsideUserList"));
+		for (int i = 0; i < columns.size(); i++) {
+			JSONObject column = columns.getJSONObject(i);
+			Integer width = USER_COLUMN_WIDTHS.get(column.getString("name"));
+			if (width != null && !column.getBoolean("hidden")) {
+				column.put("width", width);
+			}
+		}
+		if (otpResetAllowed) {
+			GridInfoVO otpReset = new GridInfoVO();
+			otpReset.setName("otpResetAction");
+			otpReset.setColumnId("otpResetAction");
+			otpReset.setLabel(prop.msg("feature.mfa.reset.button"));
+			otpReset.setWidth(132);
+			otpReset.setAlign("center");
+			otpReset.setFormatter("formatUserOtpReset");
+			JSONObject action = JSONObject.fromObject(otpReset);
+			action.put("fixed", true);
+			action.put("resizable", false);
+			columns.add(action);
+		}
+		model.addAttribute("gridInfo", columns);
 
 		return "general/organizationmanage/insideuser/insideuserList";
 	}

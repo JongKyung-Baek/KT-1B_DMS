@@ -13,7 +13,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${pageTitle} - ${tdmsBrand.systemName}</title>
 <link type="text/css" rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/pages/distribution-invoice.css" media="screen" />
-<link type="text/css" rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/pages/organization-management.css?v=20260802.2" media="screen" />
+<link type="text/css" rel="stylesheet" href="${pageContext.request.contextPath}/resources/css/pages/organization-management.css?v=20261209.1" media="screen" />
 <script type="text/javascript" src="${pageContext.request.contextPath}/resources/js/views/general/distribution/acceptance/common-form-vuexy.js"></script>
 <script type="text/javascript" src="${pageContext.request.contextPath}/resources/js/views/general/organizationmanage/organization-management.js?v=20260726.1"></script>
 <script>
@@ -21,6 +21,7 @@ window.USE_ACCEPTANCE_VUEXY_FORM = true;
 
 var gridId = 'gridInsideUserList';
 var formId = 'formInsideUser';
+var canResetUserOtp = "<spring:escapeBody htmlEscape="false" javaScriptEscape="true">${canResetOtp ? 'true' : 'false'}</spring:escapeBody>" === 'true';
 
 	function organizationText(key, fallback) {
 		return window.SdmsI18n && typeof window.SdmsI18n.t === 'function'
@@ -137,6 +138,7 @@ var formId = 'formInsideUser';
 				numbering : false,
 				selectRowAction : 'check',
 				layoutMode : 'invoice',
+				minimumColumnWidths : true,
 				fillColumns : true
 		}
 
@@ -183,27 +185,37 @@ var formId = 'formInsideUser';
 		}
 	}
 
-	function resetOtp(button) {
-		var grid = $("#" + gridId);
-		var selected = grid.getGridParam("selarrrow") || [];
-		if (selected.length !== 1) {
-			alertMessage("<spring:message code='feature.mfa.reset.select' javaScriptEscape='true'/>");
-			return;
-		}
-		var row = grid.jqGrid("getRowData", selected[0]);
+	function formatUserOtpReset(cellValue, options, rowdata) {
+		if (!canResetUserOtp || !rowdata || !rowdata.userCd) return '';
+		var label = "<spring:message code='feature.mfa.reset.button' javaScriptEscape='true'/>";
+		var account = rowdata.userId || rowdata.userCd;
+		return '<button type="button" class="user-otp-reset"'
+			+ ' data-user-cd="' + escapeOrganizationHtml(rowdata.userCd) + '"'
+			+ ' data-user-id="' + escapeOrganizationHtml(account) + '"'
+			+ ' aria-label="' + escapeOrganizationHtml(account + ' · ' + label) + '"'
+			+ ' onclick="return resetOtp(this, event)">' + escapeOrganizationHtml(label) + '</button>';
+	}
+
+	function resetOtp(button, event) {
+		if (event) { event.preventDefault(); event.stopPropagation(); }
+		if (!canResetUserOtp || !button || button.disabled) return false;
+		var userCd = button.getAttribute('data-user-cd');
+		if (!userCd || !userCd.trim()) return false;
+		var account = button.getAttribute('data-user-id') || userCd;
 		var prompt = "<spring:message code='feature.mfa.reset.confirm' javaScriptEscape='true'/>";
-		if (!window.confirm((row.userId || row.userCd) + "\n" + prompt)) return;
+		if (!window.confirm(account + "\n" + prompt)) return false;
 		button.disabled = true;
 		$.ajax({
 			url: "<c:url value='/general/organizationmanage/insideuser/resetOtp'/>",
 			type: "POST", contentType: "application/x-www-form-urlencoded; charset=UTF-8",
-			data: {userCd: row.userCd}, dataType: "json"
+			data: {userCd: userCd}, dataType: "json"
 		}).done(function(result) {
 			if (result.success) infoMessage("<spring:message code='feature.mfa.reset.done' javaScriptEscape='true'/>");
 			else alertMessage("<spring:message code='feature.mfa.reset.none' javaScriptEscape='true'/>");
 		}).fail(function() {
 			alertMessage(organizationText('feature.common.requestFailed', '요청이 실패했습니다.'));
 		}).always(function() { button.disabled = false; });
+		return false;
 	}
 
 	/**
@@ -292,11 +304,6 @@ var formId = 'formInsideUser';
 	<div class="distribution-invoice-page organization-management-page">
 		<section class="organization-management-results-card" aria-label="${resultsAria}">
 			<custom:listTemplateInvoice gridId="gridInsideUserList"/>
-			<c:if test="${canResetOtp}">
-				<button type="button" class="btn btn-primary" onclick="resetOtp(this)">
-					<spring:message code="feature.mfa.reset.button"/>
-				</button>
-			</c:if>
 		</section>
 	</div>
 </body>

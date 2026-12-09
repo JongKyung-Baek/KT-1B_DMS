@@ -21,7 +21,18 @@ function getInvoiceContainerWidth(param) {
 	return $("#" + param.gridId).parents('.gridContainer').width() || 0;
 }
 
+function getInitialPixelGridWidth(param) {
+	if (!param || param.minimumColumnWidths !== true) return null;
+	// Start with real widths, including the selection column. A null jqGrid
+	// width combined with shrinkToFit can erase widths before the first load.
+	return Math.max(getInvoiceContainerWidth(param),
+		(totalGridWidth[param.gridId] || 0) + (param.multiSelect ? 40 : 0));
+}
+
 function getInvoiceRequiredWidth(param) {
+	if (param.minimumColumnWidths === true) {
+		return (totalGridWidth[param.gridId] || 0) + (param.multiSelect ? 40 : 0);
+	}
 	var $gridBox = $("#gbox_" + param.gridId);
 	var headerWidth = $gridBox.find(".ui-jqgrid-htable").outerWidth() || 0;
 	var bodyWidth = $gridBox.find(".ui-jqgrid-btable").outerWidth() || 0;
@@ -33,6 +44,9 @@ function shouldExpandInvoiceColumns(param) {
 	if (!isInvoiceLayout(param) || !shouldFillColumns(param)) {
 		return false;
 	}
+	// getInvoiceGridWidth clamps to the configured minimum. Recalculate from
+	// widthOrg on every resize, not the previous (possibly wider) table width.
+	if (param.minimumColumnWidths === true) return true;
 
 	return getInvoiceContainerWidth(param) >= getInvoiceRequiredWidth(param);
 }
@@ -194,9 +208,9 @@ function settingGrid(gridData, param, gridParamId){
 		viewrecords: true,
 		gridview: true,
 		height: null,
-		width:null,
+		width: getInitialPixelGridWidth(param),
 		autoheight:true,
-		shrinkToFit : shrinkToFit, //grid width auto sizing
+		shrinkToFit : param.minimumColumnWidths === true ? false : shrinkToFit, // expand after first load
 		rowList: rowList,
 		footerrow: false,
 		userDataOnFooter: false,

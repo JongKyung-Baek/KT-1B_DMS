@@ -21,6 +21,16 @@ public class MfaStart implements AuthenticationSuccessHandler {
     @Inject MfaStore store;
     @Inject LoginSuccess login;
 
+    static Challenge pending(HttpSession session) {
+        if (session == null) return null;
+        Challenge challenge = (Challenge) session.getAttribute(PENDING);
+        if (challenge != null && challenge.expires() <= System.currentTimeMillis()) {
+            session.removeAttribute(PENDING);
+            return null;
+        }
+        return challenge;
+    }
+
     static byte[] stamp(UserVO user) {
         try {
             return MessageDigest.getInstance("SHA-256").digest(user.getPassword().getBytes(StandardCharsets.UTF_8));
@@ -39,6 +49,6 @@ public class MfaStart implements AuthenticationSuccessHandler {
         MfaStore.Enrollment enrollment = store.enrollment(user.getUserCd());
         session.setAttribute(PENDING, new Challenge(user.getUserId(), user.getUserCd(), stamp(user),
                 System.currentTimeMillis() + 300_000L, enrollment.generation(), enrollment.setupKey()));
-        res.sendRedirect(req.getContextPath() + "/login/mfa");
+        res.sendRedirect(req.getContextPath() + "/login/loginPage");
     }
 }

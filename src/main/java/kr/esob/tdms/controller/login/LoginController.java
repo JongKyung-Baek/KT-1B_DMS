@@ -4,6 +4,7 @@ import java.lang.reflect.InvocationTargetException;
 
 import javax.inject.Inject;
 import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 
 import org.apache.commons.beanutils.BeanUtils;
@@ -28,8 +29,12 @@ public class LoginController {
 	@Inject
 	LoginService service;
 
+	@Inject
+	MfaLoginView mfaLoginView;
+
 	@GetMapping("/loginPage")
-	public String home(UserVO userVo, HttpServletRequest request) throws Exception{
+	public String home(UserVO userVo, HttpServletRequest request, HttpServletResponse response, Model model) throws Exception{
+		mfaLoginView.prepare(request, response, model);
 		HttpSession session = request.getSession(false);
 		if (session != null) {
 			Object loginError = session.getAttribute(LoginFailure.LOGIN_ERROR_SESSION_KEY);
@@ -38,10 +43,8 @@ public class LoginController {
 				session.removeAttribute(LoginFailure.LOGIN_ERROR_SESSION_KEY);
 			}
 		}
-		String loginUrl = "404"; //실운영시에 사용
-		//		String loginUrl = "/login/login";
-
-		return "/login/login";
+		return "true".equals(request.getHeader("X-TDMS-Login-Panel"))
+				? "/login/loginPanel" : "/login/login";
 	}
 
 	@GetMapping("/duplication")

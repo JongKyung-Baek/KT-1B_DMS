@@ -136,7 +136,7 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter{
 						"/messages/*.properties").permitAll()
 				.antMatchers(HttpMethod.POST, "/login/loginProcess").permitAll()
 				.antMatchers(HttpMethod.GET, "/login/mfa").permitAll()
-				.antMatchers(HttpMethod.POST, "/login/mfa").permitAll()
+				.antMatchers(HttpMethod.POST, "/login/mfa", "/login/mfa/cancel").permitAll()
 				.antMatchers("/error").permitAll()
 				// Duanzong/PDM exchange is intentionally deferred. Re-enable only
 				// after signed, replay-safe POST contracts are implemented.

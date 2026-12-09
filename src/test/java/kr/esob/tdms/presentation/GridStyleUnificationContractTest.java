@@ -106,7 +106,13 @@ class GridStyleUnificationContractTest {
                 "<section class=\"organization-management-results-card\" aria-label=\"${resultsAria}\">"));
         assertTrue(userPage.contains("feature.organization.user.resultsAria"));
         assertTrue(departmentPage.contains("feature.organization.department.resultsAria"));
-        assertTrue(userPage.contains("organization-management.css?v=20260802.2"));
+        assertTrue(userPage.contains("organization-management.css?v=20261209.1"));
+        assertTrue(styleBlock(css,
+                ".organization-management-page #gbox_gridInsideUserList {")
+                .contains("overflow: visible !important"));
+        assertTrue(styleBlock(css,
+                ".organization-management-page #gridInsideUserList .user-otp-reset {")
+                .contains("height: 30px"));
         assertTrue(departmentPage.contains("organization-management.css?v=20260802.2"));
         assertTrue(userPage.contains("organization-management.js?v=20260726.1"));
         assertTrue(departmentPage.contains("organization-management.js?v=20260726.1"));
